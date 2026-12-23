@@ -1,0 +1,76 @@
+name: Pipeline CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Run EL pipeline (sample mode)
+        run: |
+          cp .env.example .env
+          # Use absolute paths for CI
+          sed -i "s|^LAKEHOUSE_ROOT=.*|LAKEHOUSE_ROOT=$GITHUB_WORKSPACE/data/lake|" .env
+          sed -i "s|^WAREHOUSE_PATH=.*|WAREHOUSE_PATH=$GITHUB_WORKSPACE/data/warehouse/nyc_taxi.duckdb|" .env
+          .venv/bin/python -m src.pipeline --mode sample
+
+      - name: dbt deps
+        working-directory: dbt_project
+        run: ../.venv/bin/dbt deps --profiles-dir .
+
+      - name: dbt seed
+        working-directory: dbt_project
+        env:
+          WAREHOUSE_PATH: ${{ github.workspace }}/data/warehouse/nyc_taxi.duckdb
+        run: ../.venv/bin/dbt seed --profiles-dir .
+
+      - name: dbt run (build Gold)
+        working-directory: dbt_project
+        env:
+          WAREHOUSE_PATH: ${{ github.workspace }}/data/warehouse/nyc_taxi.duckdb
+        run: ../.venv/bin/dbt run --profiles-dir .
+
+      - name: dbt test (data quality)
+        working-directory: dbt_project
+        env:
+          WAREHOUSE_PATH: ${{ github.workspace }}/data/warehouse/nyc_taxi.duckdb
+        run: ../.venv/bin/dbt test --profiles-dir .
+
+      - name: Python unit tests
+        run: .venv/bin/python -m pytest -q
+
+      - name: Upload dbt docs artifact
+        working-directory: dbt_project
+        env:
+          WAREHOUSE_PATH: ${{ github.workspace }}/data/warehouse/nyc_taxi.duckdb
+        run: ../.venv/bin/dbt docs generate --profiles-dir .
+
+      - name: Archive warehouse + docs
+        uses: actions/upload-artifact@v4
+        with:
+          name: lakehouse-demo-artifacts
+          path: |
+            data/warehouse/nyc_taxi.duckdb
+            data/lake/gold/
+            dbt_project/target/

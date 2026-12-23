@@ -1,0 +1,33 @@
+name: nyc_taxi_lakehouse
+version: "1.0.0"
+config-version: 2
+
+profile: nyc_taxi_lakehouse
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+  - "logs"
+
+models:
+  nyc_taxi_lakehouse:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  nyc_taxi_lakehouse:
+    +schema: reference

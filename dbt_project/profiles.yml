@@ -1,0 +1,10 @@
+nyc_taxi_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Default resolves relative to dbt_project/ (i.e. ../data/warehouse/...)
+      path: "{{ env_var('WAREHOUSE_PATH', '../data/warehouse/nyc_taxi.duckdb') }}"
+      threads: 4
+      extensions:
+        - parquet

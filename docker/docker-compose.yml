@@ -1,0 +1,61 @@
+name: modern-lakehouse-pipeline
+
+services:
+  # Optional local S3-compatible object storage (mirrors the "S3/GCS/MinIO" target in the spec).
+  # The pipeline itself writes to a mounted local lakehouse path; MinIO is included to
+  # demonstrate the object-storage component of the reference architecture.
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot pipeline runner: EL + Bronze/Silver + dbt (Gold) + tests
+  pipeline:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      PIPELINE_MODE: sample
+      LAKEHOUSE_ROOT: /app/data/lake
+      WAREHOUSE_PATH: /app/data/warehouse/nyc_taxi.duckdb
+    volumes:
+      - lakehouse_data:/app/data
+    command: >
+      bash -lc "python -m src.pipeline --mode ${PIPELINE_MODE:-sample}
+      && cd dbt_project
+      && dbt seed --profiles-dir .
+      && dbt run --profiles-dir .
+      && dbt test --profiles-dir ."
+
+  # Dashboard (reads the Gold layer from the shared warehouse volume)
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      WAREHOUSE_PATH: /app/data/warehouse/nyc_taxi.duckdb
+    volumes:
+      - lakehouse_data:/app/data
+    ports:
+      - "8501:8501"
+    command: >
+      bash -lc "streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.port=8501"
+
+volumes:
+  lakehouse_data:
+  minio_data:

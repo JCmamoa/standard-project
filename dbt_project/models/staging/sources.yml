@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: silver
+    description: "Silver layer: cleaned and typed NYC taxi trips (Parquet) produced by the Python EL pipeline."
+    meta:
+      layer: silver
+    tables:
+      - name: nyc_taxi_trips
+        description: "Cleaned yellow taxi trip records with derived fields and quality flags."
+        meta:
+          external_location: "../data/lake/silver/nyc_taxi/**/*.parquet"

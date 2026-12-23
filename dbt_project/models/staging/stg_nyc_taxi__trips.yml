@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: stg_nyc_taxi__trips
+    description: "Staging view over cleaned Silver NYC yellow taxi trips. One row per valid trip record."
+    columns:
+      - name: vendor_id
+        description: "TLC vendor identifier."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+      - name: pickup_at
+        description: "Trip pickup timestamp."
+        data_tests:
+          - not_null
+      - name: dropoff_at
+        description: "Trip dropoff timestamp."
+        data_tests:
+          - not_null
+      - name: pickup_date
+        description: "Date of pickup (derived)."
+        data_tests:
+          - not_null
+      - name: pickup_location_id
+        description: "TLC taxi zone ID where the trip started."
+        data_tests:
+          - not_null
+      - name: dropoff_location_id
+        description: "TLC taxi zone ID where the trip ended."
+        data_tests:
+          - not_null
+      - name: payment_type_id
+        description: "Payment type code."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+      - name: rate_code_id
+        description: "Rate code in effect at end of trip."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 99]
+      - name: passenger_count
+        description: "Number of passengers."
+        data_tests:
+          - not_null
+      - name: trip_distance_miles
+        description: "Trip distance in miles."
+        data_tests:
+          - not_null
+      - name: total_amount
+        description: "Total charged to passenger."
+        data_tests:
+          - not_null
+      - name: fare_amount
+        description: "Meter fare amount."
+        data_tests:
+          - not_null

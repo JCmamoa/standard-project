@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "Date dimension derived from observed trip pickup dates."
+    columns:
+      - name: date_key
+        description: "Surrogate key in YYYYMMDD integer form."
+        data_tests:
+          - not_null
+          - unique
+      - name: date_day
+        description: "Calendar date."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: dim_vendor
+    description: "Taxi technology vendor dimension."
+    columns:
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - unique
+      - name: vendor_name
+        data_tests:
+          - not_null
+
+  - name: dim_payment_type
+    description: "Payment type dimension."
+    columns:
+      - name: payment_type_id
+        data_tests:
+          - not_null
+          - unique
+      - name: payment_type_name
+        data_tests:
+          - not_null
+
+  - name: dim_location
+    description: "NYC TLC taxi zone lookup dimension."
+    columns:
+      - name: location_id
+        data_tests:
+          - not_null
+          - unique
+      - name: borough
+        data_tests:
+          - not_null
+      - name: zone_name
+        data_tests:
+          - not_null
+
+  - name: fct_trips
+    description: "Fact table of NYC yellow taxi trips (grain: one row per trip)."
+    columns:
+      - name: trip_id
+        description: "Surrogate trip key."
+        data_tests:
+          - not_null
+          - unique
+      - name: pickup_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_id
+      - name: payment_type_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_type')
+                field: payment_type_id
+      - name: pickup_location_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_id
+      - name: dropoff_location_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_id
+      - name: total_amount
+        data_tests:
+          - not_null
+      - name: fare_amount
+        data_tests:
+          - not_null
+      - name: trip_distance_miles
+        data_tests:
+          - not_null
